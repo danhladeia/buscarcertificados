@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Certificados - VIII SIMPEF</title>
+    <style>
+        :root {
+            --bg-dark: #0f1c32;
+            --bg-light: #1c3653;
+            --text-primary: #fffffa;
+            --text-secondary: #fcfcfc;
+            --color-highlight: #ffdd00;
+            --color-highlight-light: #ffeb77;
+            --color-border: rgba(255, 255, 255, 0.15);
+            --color-hover-bg: rgba(255, 255, 255, 0.08);
+            --color-input-bg: rgba(255, 255, 255, 0.1);
+            --color-shadow: rgba(0, 0, 0, 0.5);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+        
+        .title {
+            font-size: 2.5rem;
+            color: var(--color-highlight);
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+        
+        .search-container {
+            background: rgba(28, 54, 83, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px var(--color-shadow);
+            border: 1px solid var(--color-border);
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            font-size: 1rem;
+            background-color: var(--color-input-bg);
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+        
+        .search-input:focus {
+            border-color: var(--color-highlight);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 221, 0, 0.3);
+        }
+        
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .search-btn {
+            background: linear-gradient(90deg, var(--color-highlight), #e6c700);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 10px;
+            padding: 0 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 221, 0, 0.4);
+        }
+        
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .category-tab {
+            padding: 10px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .category-tab.active {
+            background: linear-gradient(90deg, var(--color-highlight), #e6c700);
+            color: var(--bg-dark);
+            border-color: var(--color-highlight);
+        }
+        
+        .category-tab:hover:not(.active) {
+            background-color: var(--color-hover-bg);
+        }
+        
+        .loading-bar {
+            height: 4px;
+            background: linear-gradient(90deg, var(--color-highlight), #e6c700);
+            border-radius: 2px;
+            margin-bottom: 10px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .loading-text {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .results-container {
+            background: rgba(28, 54, 83, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px var(--color-shadow);
+            border: 1px solid var(--color-border);
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--color-border);
+        }
+        
+        .results-count {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .file-list {
+            list-style: none;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .file-item {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+            border: 1px solid var(--color-border);
+        }
+        
+        .file-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            background-color: rgba(255, 255, 255, 0.12);
+            border-color: var(--color-highlight);
+        }
+        
+        .file-header {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--color-highlight), #e6c700);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: var(--bg-dark);
+            font-size: 1.2rem;
+        }
+        
+        .file-details {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+        
+        .file-category {
+            display: inline-block;
+            padding: 4px 8px;
+            background-color: rgba(255, 221, 0, 0.2);
+            color: var(--color-highlight);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .file-meta {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .download-btn {
+            flex: 1;
+            background: linear-gradient(90deg, var(--color-highlight), #e6c700);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 221, 0, 0.4);
+        }
+        
+        .view-btn {
+            background: rgba(255, 221, 0, 0.2);
+            color: var(--color-highlight);
+            border: 1px solid rgba(255, 221, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .view-btn:hover {
+            background: rgba(255, 221, 0, 0.3);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-secondary);
+        }
+        
+        .no-results-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .initial-message {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .initial-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            color: var(--color-highlight);
+        }
+        
+        .refresh-btn {
+            background: rgba(255, 221, 0, 0.2);
+            border: 1px solid rgba(255, 221, 0, 0.3);
+            color: var(--color-highlight);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        .refresh-btn:hover {
+            background: rgba(255, 221, 0, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .search-box {
+                flex-direction: column;
+            }
+            
+            .category-tabs {
+                justify-content: center;
+            }
+            
+            .file-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .file-icon {
+                margin-bottom: 10px;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="title">CERTIFICADOS 2025</h1>
+            <p class="subtitle">Sistema de busca e download de certificados </p>
+        </div>
+
+        <div>
+<div class="search-container content-box">
+            <h2>Encontre seu certificado</h2>
+            <p>Digite o nome completo do participante ou o título do trabalho para buscar, você também poderá encontrar seu certificado buscando por palavras chave do seu nome ou trabalho.</p>
+<p class="warning-message">🚨 **Não utilize acentos ou caracteres especiais** (ex: troque "João" por "Joao").</p>
+            
+        </div>
+        
+        <!-- Search Section -->
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="search-input" class="search-input" placeholder="Digite o nome do participante...">
+                <button id="search-btn" class="search-btn">
+                    <span>🔍</span> Buscar
+                </button>
+            </div>
+            
+            <div class="loading-bar" id="loading-bar"></div>
+            <div class="loading-text" id="loading-text"></div>
+            
+            <div class="category-tabs" id="category-tabs">
+                <div class="category-tab active" data-category="all">Todos</div>
+                <div class="category-tab" data-category="Comissão">Comissão</div>
+                <div class="category-tab" data-category="Trabalhos">Trabalhos</div>
+                <div class="category-tab" data-category="Conferências">Conferências</div>
+                <div class="category-tab" data-category="Participação">Participação</div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button id="refresh-btn" class="refresh-btn">
+                    🔄 Atualizar Lista
+                </button>
+            </div>
+
+            <div class="stats" id="stats">
+                <!-- Estatísticas serão inseridas aqui -->
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div class="results-container">
+            <div class="results-header">
+                <h3>Certificados Encontrados</h3>
+                <div class="results-count" id="results-count">Digite um nome para buscar</div>
+            </div>
+            
+            <ul class="file-list" id="file-list">
+                <div class="initial-message">
+                    <div class="initial-icon">📜</div>
+                    <h3>Busque por certificados</h3>
+                    <p>Use o campo acima para encontrar certificados por nome do participante</p>
+                </div>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Configurações do GitHub
+        const GITHUB_OWNER = 'danhladeia';
+        const GITHUB_REPO = 'Certificados-VIII-Simpef';
+        const GITHUB_API_BASE = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/`;
+
+        // Elementos da DOM
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const fileList = document.getElementById('file-list');
+        const resultsCount = document.getElementById('results-count');
+        const categoryTabs = document.getElementById('category-tabs');
+        const loadingBar = document.getElementById('loading-bar');
+        const loadingText = document.getElementById('loading-text');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const stats = document.getElementById('stats');
+
+        // Estado da aplicação
+        let allCertificates = [];
+        let currentCategory = 'all';
+        let currentSearchTerm = '';
+        let hasSearched = false;
+
+        // Função para buscar TODOS os arquivos do repositório
+        async function fetchAllFiles() {
+            try {
+                loadingBar.style.width = '10%';
+                loadingText.textContent = 'Iniciando busca completa no repositório...';
+                
+                // Buscar estrutura completa do repositório
+                const response = await fetch(GITHUB_API_BASE);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                allCertificates = [];
+                
+                let processedItems = 0;
+                const totalItems = data.length;
+                
+                // Processar cada item do repositório
+                for (const item of data) {
+                    processedItems++;
+                    const progress = 10 + (processedItems / totalItems) * 80;
+                    loadingBar.style.width = `${progress}%`;
+                    
+                    if (item.type === 'dir') {
+                        loadingText.textContent = `Explorando pasta: ${item.name}...`;
+                        const folderFiles = await exploreFolder(item.path);
+                        allCertificates = allCertificates.concat(folderFiles);
+                    } else if (item.type === 'file' && item.name.toLowerCase().endsWith('.pdf')) {
+                        // Processar arquivo PDF na raiz
+                        const certificate = processPDFFile(item, '');
+                        if (certificate) allCertificates.push(certificate);
+                    }
+                }
+                
+                loadingBar.style.width = '100%';
+                loadingText.textContent = `Busca concluída! Encontrados ${allCertificates.length} certificados`;
+                
+                // Atualizar estatísticas
+                updateStats();
+                
+                setTimeout(() => {
+                    loadingBar.style.width = '0%';
+                    loadingText.textContent = '';
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Erro ao buscar certificados:', error);
+                loadingBar.style.width = '0%';
+                loadingText.textContent = 'Erro ao carregar certificados. Tente novamente.';
+                
+                setTimeout(() => {
+                    loadingText.textContent = '';
+                }, 3000);
+            }
+        }
+
+        // Função para explorar pastas recursivamente
+        async function exploreFolder(folderPath) {
+            try {
+                const response = await fetch(`${GITHUB_API_BASE}${folderPath}`);
+                if (!response.ok) return [];
+                
+                const data = await response.json();
+                let pdfFiles = [];
+
+                for (const item of data) {
+                    if (item.type === 'dir') {
+                        // Explorar subpasta recursivamente
+                        const subFolderFiles = await exploreFolder(item.path);
+                        pdfFiles = pdfFiles.concat(subFolderFiles);
+                    } else if (item.type === 'file' && item.name.toLowerCase().endsWith('.pdf')) {
+                        // Processar arquivo PDF
+                        const certificate = processPDFFile(item, folderPath);
+                        if (certificate) pdfFiles.push(certificate);
+                    }
+                }
+                
+                return pdfFiles;
+            } catch (error) {
+                console.error(`Erro na pasta ${folderPath}:`, error);
+                return [];
+            }
+        }
+
+        // Função para processar arquivo PDF
+        function processPDFFile(item, folderPath) {
+            try {
+                // Determina a categoria baseada no caminho
+                let category = 'Participação';
+                const path = (folderPath + '/' + item.name).toLowerCase();
+                
+                if (path.includes('comissão') || path.includes('comissao')) category = 'Comissão';
+                else if (path.includes('trabalhos')) category = 'Trabalhos';
+                else if (path.includes('conferência') || path.includes('conferencia') || path.includes('conferências')) category = 'Conferências';
+                else if (path.includes('participante') || path.includes('participantes') || path.includes('participação')) category = 'Participação';
+                
+                // Formata o nome do arquivo para exibição
+                const fileName = item.name
+                    .replace('.pdf', '')
+                    .replace(/_/g, ' ')
+                    .replace(/-/g, ' ')
+                    .split(' ')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                    .join(' ');
+                
+                return {
+                    id: item.sha,
+                    name: fileName,
+                    category: category,
+                    downloadUrl: item.download_url,
+                    viewUrl: item.html_url,
+                    size: formatFileSize(item.size),
+                    path: folderPath ? `${folderPath}/${item.name}` : item.name,
+                    rawName: item.name
+                };
+            } catch (error) {
+                console.error('Erro ao processar arquivo:', item.name, error);
+                return null;
+            }
+        }
+
+        // Função para atualizar estatísticas
+        function updateStats() {
+            const categories = {};
+            allCertificates.forEach(cert => {
+                categories[cert.category] = (categories[cert.category] || 0) + 1;
+            });
+            
+            stats.innerHTML = Object.entries(categories)
+                .map(([category, count]) => 
+                    `<div class="stat-item">${category}: ${count}</div>`
+                )
+                .join('');
+            
+            stats.innerHTML += `<div class="stat-item">Total: ${allCertificates.length}</div>`;
+        }
+
+        // Função para formatar o tamanho do arquivo
+        function formatFileSize(bytes) {
+            if (!bytes || bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Função para exibir os certificados
+        function displayCertificates(certificates) {
+            fileList.innerHTML = '';
+            
+            if (certificates.length === 0) {
+                fileList.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">📭</div>
+                        <h3>Nenhum certificado encontrado</h3>
+                        <p>Tente alterar os termos de busca ou categoria</p>
+                    </div>
+                `;
+                resultsCount.textContent = '0 certificados encontrados';
+                return;
+            }
+            
+            resultsCount.textContent = `${certificates.length} certificado(s) encontrado(s)`;
+            
+            certificates.forEach(certificate => {
+                const listItem = document.createElement('li');
+                listItem.className = 'file-item';
+                listItem.innerHTML = `
+                    <div class="file-header">
+                        <div class="file-icon">📜</div>
+                        <div class="file-details">
+                            <div class="file-name">${certificate.name}</div>
+                            <div class="file-category">${certificate.category}</div>
+                            <div class="file-meta">
+                                <div>Tamanho: ${certificate.size}</div>
+                                <div style="font-size: 0.75rem; margin-top: 5px; color: rgba(255,255,255,0.6);">${certificate.path}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="download-btn" data-id="${certificate.id}">
+                            <span>⬇️</span> Download
+                        </button>
+                        <button class="view-btn" data-id="${certificate.id}">
+                            <span>👁️</span>
+                        </button>
+                    </div>
+                `;
+                fileList.appendChild(listItem);
+            });
+            
+            // Adicionar event listeners aos botões
+            document.querySelectorAll('.download-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const certificateId = this.getAttribute('data-id');
+                    downloadCertificate(certificateId);
+                });
+            });
+            
+            document.querySelectorAll('.view-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const certificateId = this.getAttribute('data-id');
+                    viewCertificate(certificateId);
+                });
+            });
+        }
+
+        // Função para fazer download do certificado
+        function downloadCertificate(certificateId) {
+            const certificate = allCertificates.find(c => c.id === certificateId);
+            if (certificate) {
+                // Criar link temporário para download
+                const link = document.createElement('a');
+                link.href = certificate.downloadUrl;
+                link.download = certificate.rawName;
+                link.target = '_blank';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Feedback visual
+                const button = document.querySelector(`.download-btn[data-id="${certificateId}"]`);
+                const originalText = button.innerHTML;
+                button.innerHTML = '<span>✅</span> Baixando...';
+                button.style.background = 'linear-gradient(90deg, #e74c3c, #c0392b)';
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.style.background = 'linear-gradient(90deg, var(--color-highlight), #e6c700)';
+                }, 2000);
+            }
+        }
+
+        // Função para visualizar o certificado
+        function viewCertificate(certificateId) {
+            const certificate = allCertificates.find(c => c.id === certificateId);
+            if (certificate) {
+                window.open(certificate.viewUrl, '_blank');
+            }
+        }
+
+        // Função para filtrar e ordenar os certificados
+        function filterAndSortCertificates() {
+            if (!hasSearched && currentSearchTerm === '') {
+                fileList.innerHTML = `
+                    <div class="initial-message">
+                        <div class="initial-icon">📜</div>
+                        <h3>Busque por certificados</h3>
+                        <p>Use o campo acima para encontrar certificados por nome do participante</p>
+                    </div>
+                `;
+                resultsCount.textContent = 'Digite um nome para buscar';
+                return;
+            }
+            
+            let filteredCertificates = allCertificates.filter(certificate => {
+                // Filtro por categoria
+                const matchesCategory = currentCategory === 'all' || certificate.category === currentCategory;
+                
+                // Filtro por termo de busca
+                const matchesSearch = certificate.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+                                   certificate.path.toLowerCase().includes(currentSearchTerm.toLowerCase());
+                
+                return matchesCategory && matchesSearch;
+            });
+            
+            // Ordenação por nome
+            filteredCertificates.sort((a, b) => a.name.localeCompare(b.name));
+            
+            displayCertificates(filteredCertificates);
+        }
+
+        // Event listeners
+        searchBtn.addEventListener('click', () => {
+            currentSearchTerm = searchInput.value.trim();
+            hasSearched = true;
+            filterAndSortCertificates();
+        });
+        
+        searchInput.addEventListener('keyup', function(event) {
+            if (event.key === 'Enter') {
+                currentSearchTerm = searchInput.value.trim();
+                hasSearched = true;
+                filterAndSortCertificates();
+            }
+        });
+        
+        // Event listeners para as abas de categoria
+        categoryTabs.querySelectorAll('.category-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remover classe active de todas as abas
+                categoryTabs.querySelectorAll('.category-tab').forEach(t => {
+                    t.classList.remove('active');
+                });
+                
+                // Adicionar classe active à aba clicada
+                this.classList.add('active');
+                
+                // Atualizar categoria atual
+                currentCategory = this.getAttribute('data-category');
+                
+                // Filtrar certificados
+                filterAndSortCertificates();
+            });
+        });
+        
+        refreshBtn.addEventListener('click', fetchAllFiles);
+
+        // Inicializar a aplicação
+        fetchAllFiles();
+    </script>
+</body>
+</html>
